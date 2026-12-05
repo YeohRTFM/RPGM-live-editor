@@ -1,9 +1,9 @@
 /*:
  * @target MV MZ
- * @plugindesc v1.1.0 Live runtime editor overlay for RPG Maker MV/MZ (F6).
+ * @plugindesc v1.2.0 Live runtime editor overlay for RPG Maker MV/MZ (F6).
  * @author RPG Maker Live Editor
  * @help
- * RPG Maker Live Editor v1.1.0
+ * RPG Maker Live Editor v1.2.0
  * Install in js/plugins and enable in Plugin Manager.
  *
  * F6: toggle overlay. Escape: close unless a text/select field is focused.
@@ -69,6 +69,17 @@
     return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.trunc(n))) : fallback;
   }
   function safeName(v) { return String(v == null ? "" : v); }
+  // Minuscules + sans accents, pour une recherche tolérante.
+  function norm(v) {
+    return safeName(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+  // Tous les mots saisis doivent être présents (ordre libre) dans le texte.
+  function matchesQuery(query, haystack) {
+    const tokens = norm(query).split(/\s+/).filter(Boolean);
+    if (!tokens.length) return true;
+    const h = norm(haystack);
+    return tokens.every(t => h.includes(t));
+  }
   function esc(v) {
     return safeName(v).replace(/[&<>"']/g, c =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -364,7 +375,7 @@
   };
 
   const UI = {
-    root: null, opened: false, tab: "actors", search: "", selectedActor: 0,
+    root: null, opened: false, tab: "actors", search: "", skillSearch: "", selectedActor: 0, _lastTab: null, _lastActor: null,
     ensure() {
       if (this.root) return;
       const style = document.createElement("style");
@@ -394,6 +405,11 @@
       #rpgm-live-editor .rle-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:7px 0}
       #rpgm-live-editor .rle-row>*{min-width:0}#rpgm-live-editor .rle-scroll{max-height:250px;overflow:auto}
       #rpgm-live-editor .rle-change{border-bottom:1px solid #3e4355;padding:7px 0}
+      #rpgm-live-editor,#rpgm-live-editor *{cursor:default !important}
+      #rpgm-live-editor button,#rpgm-live-editor select,#rpgm-live-editor summary,
+      #rpgm-live-editor input[type=checkbox],#rpgm-live-editor label:has(input[type=checkbox]),
+      #rpgm-live-editor input[type=number]::-webkit-inner-spin-button{cursor:pointer !important}
+      #rpgm-live-editor input[type=search],#rpgm-live-editor input[type=number]{cursor:text !important}
       @media(max-width:600px){#rpgm-live-editor{top:1vh;max-height:98vh}#rpgm-live-editor .rle-body{max-height:76vh}}
       `;
       document.head.appendChild(style);
@@ -453,16 +469,19 @@
         </details></section>`).join("")}</div>`;
     },
     renderGold() {
-      return `<section class="rle-card"><h3>Argent de l'équipe</h3><div class="rle-muted">Total actuel : ${Reader.gold()}</div>
+      return `<section class="rle-card"><h3>Argent de l'équipe</h3><div class="rle-muted">Total actuel : <span id="rle-gold-total">${Reader.gold()}</span></div>
         ${this.field("Or cible",Reader.gold(),"gold",0,cfg.maxGold)}</section>`;
     },
-    renderInventory() {
-      const q = this.search.toLowerCase();
-      const items = Reader.inventory().filter(x => x.name.toLowerCase().includes(q) || String(x.id).includes(q));
-      return `<input id="rle-search" class="rle-wide" type="search" placeholder="Rechercher par nom ou ID…" value="${esc(this.search)}">
-        <div class="rle-grid">${items.map(x=>`<section class="rle-card"><h3>${esc(x.name)} <span class="rle-muted">#${x.id} · ${x.label}</span></h3>
+    renderInventoryResults() {
+      const items = Reader.inventory().filter(x =>
+        matchesQuery(this.search, `${x.name} ${x.label} #${x.id} ${x.id}`));
+      return `<div class="rle-grid">${items.map(x=>`<section class="rle-card"><h3>${esc(x.name)} <span class="rle-muted">#${x.id} · ${x.label}</span></h3>
         ${this.field("Quantité",x.count,`item|${x.kind}|${x.id}`,0,cfg.maxItems)}</section>`).join("")}</div>
         ${items.length?"":'<div class="rle-empty">Aucun résultat.</div>'}`;
+    },
+    renderInventory() {
+      return `<input id="rle-search" class="rle-wide" type="search" placeholder="Rechercher par nom, ID ou catégorie…" value="${esc(this.search)}">
+        <div id="rle-inv-results">${this.renderInventoryResults()}</div>`;
     },
     renderEquipment() {
       const actors = Reader.actors();
@@ -497,7 +516,7 @@
       const skills = Reader.skills(), states = Reader.states();
       const learned = a._skills || [], activeStates = a._states || [];
       return `${this.actorSelector()}<div class="rle-grid">
-        <section class="rle-card"><h3>Compétences</h3><input class="rle-wide" id="rle-skill-search" type="search" placeholder="Filtrer les compétences…">
+        <section class="rle-card"><h3>Compétences</h3><input class="rle-wide" id="rle-skill-search" type="search" placeholder="Filtrer les compétences…" value="${esc(this.skillSearch)}">
           <div class="rle-scroll" id="rle-skills">${skills.map(s=>`<label><span>${esc(s.name)} <span class="rle-muted">#${s.id}</span></span>
           <input type="checkbox" data-skill="${a.actorId()}|${s.id}" ${learned.includes(s.id)?"checked":""}></label>`).join("")}</div></section>
         <section class="rle-card"><h3>États actifs</h3><div class="rle-scroll">${states.map(s=>`<label><span>${esc(s.name)} <span class="rle-muted">#${s.id}</span></span>
@@ -528,13 +547,81 @@
         this.tab==="inventory" ? this.renderInventory() :
         this.tab==="equipment" ? this.renderEquipment() :
         this.tab==="skills" ? this.renderSkillsStates() : this.renderSnapshot();
-      this.root.innerHTML = `<div class="rle-head"><div><div class="rle-title">RPG Maker Live Editor <span class="rle-muted">v1.1.0 · ${esc(engineName())}</span></div>
+      // --- Sauvegarde de l'état visuel avant de reconstruire le DOM ---
+      const sameView = this._lastTab === this.tab && this._lastActor === this.selectedActor;
+      const saved = { body: 0, scrolls: [], details: [] };
+      if (sameView) {
+        const oldBody = this.root.querySelector(".rle-body");
+        if (oldBody) saved.body = oldBody.scrollTop;
+        saved.scrolls = Array.from(this.root.querySelectorAll(".rle-scroll")).map(e => e.scrollTop);
+        saved.details = Array.from(this.root.querySelectorAll("details")).map(e => e.open);
+      }
+      this._lastTab = this.tab; this._lastActor = this.selectedActor;
+      this.root.innerHTML = `<div class="rle-head"><div><div class="rle-title">RPG Maker Live Editor <span class="rle-muted">v1.2.0 · ${esc(engineName())}</span></div>
         <div class="rle-muted">Édition en mémoire · F6 pour masquer</div></div><button class="rle-close" data-action="close">Fermer ✕</button></div>
         <div class="rle-tabs">${tabs.map(t=>`<button data-tab="${t[0]}" class="${this.tab===t[0]?"active":""}">${t[1]}</button>`).join("")}</div>
         <div class="rle-body">${body}</div>
         <div class="rle-foot"><span class="rle-muted">Snapshot ${Snapshot.data?"capturé":"absent"} · ${esc(engineName())}</span>
         <div><button data-action="refresh">Rafraîchir</button><button class="rle-danger" data-action="restore">Annuler les modifications</button></div></div>`;
+      // --- Restauration ---
+      if (sameView) {
+        const newBody = this.root.querySelector(".rle-body");
+        if (newBody) newBody.scrollTop = saved.body;
+        this.root.querySelectorAll(".rle-scroll").forEach((e, i) => {
+          if (saved.scrolls[i] != null) e.scrollTop = saved.scrolls[i];
+        });
+        this.root.querySelectorAll("details").forEach((e, i) => { if (saved.details[i]) e.open = true; });
+      }
       this.bind();
+      this.applySkillFilter();
+    },
+    applySkillFilter() {
+      this.root.querySelectorAll("#rle-skills label").forEach(row => {
+        row.style.display = matchesQuery(this.skillSearch, row.textContent) ? "flex" : "none";
+      });
+    },
+    bindWrites(scope) {
+      scope.querySelectorAll("[data-write]").forEach(input=>input.addEventListener("change",()=>{
+        const p=input.dataset.write.split("|"), v=Number(input.value);
+        if(p[0]==="gold") Writer.gold(v);
+        else if(p[0]==="item") Writer.item(p[1],p[2],v);
+        else if(p[0]==="actor") Writer.actor(p[1],p[2],v);
+        // Mise à jour sur place : les champs ne sont pas recréés, donc les
+        // flèches ▲▼ gardent leur état et le focus reste sur le champ.
+        this.syncValues();
+      }));
+    },
+    syncValues() {
+      this.root.querySelectorAll("[data-write]").forEach(input => {
+        const p = input.dataset.write.split("|");
+        let v = null, label = null, max = null;
+        if (p[0] === "gold") v = Reader.gold();
+        else if (p[0] === "item") {
+          const o = objectFor(p[1], p[2]);
+          if (o) v = $gameParty.numItems(o);
+        } else if (p[0] === "actor") {
+          const a = actorFor(p[1]), f = p[2];
+          if (a) {
+            if (f === "level") v = a.level;
+            else if (f === "hp") { v = a.hp; max = a.mhp; label = `HP (max ${a.mhp})`; }
+            else if (f === "mp") { v = a.mp; max = a.mmp; label = `MP (max ${a.mmp})`; }
+            else if (f === "tp") v = a.tp;
+            else if (f.indexOf("effective:") === 0) v = a.param(Number(f.split(":")[1]));
+            else if (f.indexOf("bonus:") === 0)
+              v = a._paramPlus ? Number(a._paramPlus[Number(f.split(":")[1])] || 0) : 0;
+          }
+        }
+        if (v == null) return;
+        const nv = String(int(v, -2147483647, 2147483647, 0));
+        if (input.value !== nv) input.value = nv;
+        if (max != null) input.max = String(max);
+        if (label) {
+          const span = input.closest("label") && input.closest("label").querySelector("span");
+          if (span && span.textContent !== label) span.textContent = label;
+        }
+      });
+      const g = this.root.querySelector("#rle-gold-total");
+      if (g) g.textContent = String(Reader.gold());
     },
     bind() {
       this.root.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
@@ -551,13 +638,7 @@
           Snapshot.restore(); this.render();
         }
       }));
-      this.root.querySelectorAll("[data-write]").forEach(input=>input.addEventListener("change",()=>{
-        const p=input.dataset.write.split("|"), v=Number(input.value);
-        if(p[0]==="gold") Writer.gold(v);
-        else if(p[0]==="item") Writer.item(p[1],p[2],v);
-        else if(p[0]==="actor") Writer.actor(p[1],p[2],v);
-        this.render();
-      }));
+      this.bindWrites(this.root);
       const actorSelect=this.root.querySelector("#rle-actor-select");
       if(actorSelect) actorSelect.addEventListener("change",()=>{
         this.selectedActor=Number(actorSelect.value); this.render();
@@ -577,21 +658,16 @@
       }));
       const search=this.root.querySelector("#rle-search");
       if(search) search.addEventListener("input",()=>{
-        const pos=search.selectionStart; this.search=search.value;
-        const body=this.root.querySelector(".rle-body");
-        body.innerHTML=this.renderInventory();
-        const next=this.root.querySelector("#rle-search");
-        if(next){next.focus();next.setSelectionRange(pos,pos);}
-        this.root.querySelectorAll("[data-write]").forEach(input=>input.addEventListener("change",()=>{
-          const p=input.dataset.write.split("|"); Writer.item(p[1],p[2],Number(input.value)); this.render();
-        }));
+        // Seule la liste de résultats est remplacée : le champ garde focus et curseur.
+        this.search=search.value;
+        const box=this.root.querySelector("#rle-inv-results");
+        box.innerHTML=this.renderInventoryResults();
+        this.bindWrites(box);
       });
       const skillSearch=this.root.querySelector("#rle-skill-search");
       if(skillSearch) skillSearch.addEventListener("input",()=>{
-        const q=skillSearch.value.toLowerCase();
-        this.root.querySelectorAll("#rle-skills label").forEach(row=>{
-          row.style.display=row.textContent.toLowerCase().includes(q)?"flex":"none";
-        });
+        this.skillSearch=skillSearch.value;
+        this.applySkillFilter();
       });
     }
   };
@@ -631,15 +707,15 @@
   },true));
 
   window.RPGLiveEditor = {
-    version:"1.1.0",
+    version:"1.2.0",
     open:()=>UI.open(),
     close:()=>UI.close(),
-    refresh:()=>UI.refresh(),
+    refresh:()=>UI.render(),
     captureSnapshot:()=>{if(activeGame())Snapshot.capture();},
     restoreSnapshot:()=>Snapshot.restore(),
     getSnapshotDiff:()=>Snapshot.diff(),
     getEngine:engineName
   };
   detectConflicts();
-  console.info("[RPGLiveEditor] v1.1.0 loaded. Press F6 during an active game.");
+  console.info("[RPGLiveEditor] v1.2.0 loaded. Press F6 during an active game.");
 })();
