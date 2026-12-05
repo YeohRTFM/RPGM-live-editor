@@ -1,4 +1,4 @@
-# RPG Maker Live Editor v1.1.0
+# RPG Maker Live Editor v1.2.0
 
 Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pour modifier l'état de la partie en mémoire.
 
