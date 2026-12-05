@@ -90,6 +90,5 @@ RPGLiveEditor.getEngine();
 ```text
 rpgm-live-editor-v1.2.0/
 ├── js/plugins/RPGLiveEditor.js
-├── docs/TESTS.md
 └── README.md
 ```
