@@ -18,6 +18,25 @@ Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pou
 4. Vérifiez la syntaxe du tableau et les virgules entre les entrées.
 5. Lancez une partie et pressez F6.
 
+## Nouveautés v1.2.0
+
+### Recherche
+- La recherche d'inventaire porte sur le **nom**, l'**ID** (avec ou sans `#`) et la **catégorie** (Objets, Armes, Armures), et plus seulement sur l'ID.
+- Insensible à la casse et aux accents : « epee » trouve « Épée ».
+- Plusieurs mots possibles, dans n'importe quel ordre : « potion soin ».
+- Correction d'un bug : le champ de recherche perdait son écouteur après la première frappe. Seule la liste de résultats est désormais remplacée, le champ conserve focus et curseur.
+- Le filtre des compétences utilise la même recherche tolérante, et son contenu est conservé quand l'écran se redessine.
+
+### Ergonomie
+- **Plus de remontée en haut** après une modification, dans tous les onglets. Le scroll principal, le scroll des listes internes (compétences, états) et l'état ouvert/fermé de « Bonus internes » sont conservés.
+- **Mise à jour des valeurs sur place** : les champs numériques ne sont plus recréés à chaque changement. Les flèches ▲▼ fonctionnent donc correctement en clics successifs et le champ garde le focus.
+- Les valeurs dépendantes sont synchronisées après chaque modification : HP/MP et leur maximum affiché, paramètres effectifs, bonus, total d'or.
+- **Curseur de souris toujours visible** dans l'overlay, même quand le jeu ou un plugin le masque (`cursor:none`). Le jeu lui-même n'est pas modifié.
+- Les listes déroulantes d'équipement redessinent toujours l'onglet, mais en conservant la position du scroll.
+
+### Corrections
+- `RPGLiveEditor.refresh()` appelait une méthode inexistante ; elle redessine maintenant l'overlay.
+
 ## Nouveautés v1.1
 
 - Paramètres effectifs éditables, en plus des bonus `_paramPlus`.
@@ -39,6 +58,7 @@ Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pou
 - Les équipements respectent `changeEquip` et les restrictions `canEquip` du jeu. Les objets non possédés ne sont pas ajoutés automatiquement aux options.
 - Les états et compétences sont manipulés via les API standard de l'acteur.
 - Les fenêtres ajoutées par des plugins tiers ne sont pas toutes détectables/rafraîchissables automatiquement.
+- La recherche d'inventaire ne porte pas sur les descriptions des objets.
 - Ne contourne pas le chiffrement, les protections ou les contrôles d'intégrité.
 - Tester sur une copie de travail. L'utilisation doit respecter les droits et conditions applicables au jeu.
 
@@ -58,7 +78,7 @@ Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pou
 ```js
 RPGLiveEditor.open();
 RPGLiveEditor.close();
-RPGLiveEditor.refresh();
+RPGLiveEditor.refresh();   // redessine l'overlay
 RPGLiveEditor.captureSnapshot();
 RPGLiveEditor.restoreSnapshot();
 RPGLiveEditor.getSnapshotDiff();
@@ -68,7 +88,7 @@ RPGLiveEditor.getEngine();
 ## Structure
 
 ```text
-rpgm-live-editor-v1.1.0/
+rpgm-live-editor-v1.2.0/
 ├── js/plugins/RPGLiveEditor.js
 ├── docs/TESTS.md
 └── README.md
