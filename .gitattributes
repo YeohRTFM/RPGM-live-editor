@@ -1,0 +1,8 @@
+# Line endings matter for the installers: a .command with CRLF will not run on macOS/Linux,
+# and a .bat with LF can misbehave on Windows.
+installers/*.bat        text eol=crlf
+installers/*.command    text eol=lf
+tools/templates/*.bat.tpl      text eol=crlf
+tools/templates/*.command.tpl  text eol=lf
+# The plugin is embedded byte-for-byte: keep it identical on every OS.
+js/plugins/*.js         text eol=lf
