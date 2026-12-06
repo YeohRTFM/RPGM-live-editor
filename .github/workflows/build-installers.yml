@@ -1,0 +1,38 @@
+# Keeps installers/ in sync with the plugin: whenever the plugin or the templates
+# change on main, the installers are rebuilt and committed automatically.
+# Optional: delete this file if you prefer to run tools/build_installers.py by hand.
+name: Build installers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "js/plugins/RPGLiveEditor.js"
+      - "tools/build_installers.py"
+      - "tools/templates/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Rebuild installers
+        run: python tools/build_installers.py
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain installers)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add installers
+            git commit -m "Rebuild installers [skip ci]"
+            git push
+          else
+            echo "Installers already up to date."
+          fi
