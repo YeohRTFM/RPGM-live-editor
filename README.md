@@ -1,4 +1,4 @@
-# RPG Maker Live Editor v1.2.0
+# RPG Maker Live Editor v1.4.1
 
 Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pour modifier l'état de la partie en mémoire.
 
@@ -17,6 +17,39 @@ Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pou
    ```
 4. Vérifiez la syntaxe du tableau et les virgules entre les entrées.
 5. Lancez une partie et pressez F6.
+
+## Correctif v1.4.1
+
+- **Texte flou / pixelisé** sur certains jeux (notamment les anciens moteurs MV/NW.js), surtout dans la barre du bas (« Rafraîchir », « Annuler les modifications »). L'overlay n'est plus centré par `transform: translateX(-50%)`, qui pouvait tomber sur un demi-pixel, mais par des marges automatiques. Un repli de largeur est prévu pour les moteurs trop anciens pour `min()`.
+- Un `image-rendering` imposé globalement par le jeu (ex. `pixelated`) est neutralisé dans l'overlay.
+- Les deux boutons de la barre du bas sont séparés par un petit espace.
+
+## Nouveautés v1.4.0
+
+### Retraits
+- Les onglets **Équipements** et **Compétences / États** sont supprimés, ainsi que leur écriture (`changeEquip`, `learnSkill`, `forgetSkill`, `addState`, `removeState`). Ils étaient peu fiables et pouvaient perturber certains jeux.
+- Le snapshot ne capture, ne compare et ne restaure plus les équipements, compétences et états. Il couvre l'or, l'inventaire, les variables et, pour chaque personnage, le niveau/EXP, HP/MP/TP et les bonus de paramètres.
+
+### Recherche par quantité (Inventaire et Variables)
+- Un nombre seul (`5`) trouve les entrées dont le nom ou l'ID contient `5`, **ou** dont la quantité/valeur vaut exactement 5.
+- Opérateurs sur la quantité/valeur : `=5` (exacte), `>0`, `<10`, `>=1`, `<=3`. Ils se combinent avec des mots : `potion >0`.
+- Pour les variables texte, le texte de la valeur est aussi cherché.
+
+### Variables
+- « Valeur non nulle uniquement » est maintenant **coché par défaut**.
+
+## Nouveautés v1.3.0
+
+### Onglet Variables
+- Nouvel onglet **Variables** pour lire et modifier les variables du jeu (`$gameVariables`) : compteurs, points de compétence, progression de quêtes, etc.
+- Les noms viennent de la base de données du jeu (`$dataSystem.variables`). La plage d'IDs est la même que celle acceptée par `Game_Variables.setValue`.
+- Recherche par **nom** ou **ID** (avec ou sans `#`), insensible à la casse et aux accents, plusieurs mots possibles. Le champ garde focus et curseur pendant la frappe.
+- Filtres : « Variables nommées uniquement » (activé par défaut, car beaucoup de jeux ont des centaines de variables sans nom) et « Valeur non nulle uniquement ».
+- Les variables **texte** (posées par script) sont éditables comme du texte. Les valeurs d'un autre type (objet, booléen…) sont affichées en lecture seule.
+- Affichage limité aux 200 premiers résultats pour rester fluide ; la recherche permet d'affiner.
+- Les variables sont incluses dans le **snapshot** : capture, comparaison (onglet Snapshot) et restauration (« Annuler les modifications »).
+- Les valeurs numériques sont tronquées à l'entier, comme le fait le moteur.
+- Une variable vide (jamais utilisée, `null` après chargement d'une sauvegarde) est traitée comme `0`, comme le moteur : seules les variables réellement modifiées apparaissent dans la comparaison du snapshot.
 
 ## Nouveautés v1.2.0
 
@@ -53,10 +86,9 @@ Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pou
 ## Limites
 
 - Le snapshot est uniquement en mémoire et ne survit pas à la fermeture du jeu.
-- Les variables, interrupteurs, quêtes, monnaies personnalisées, paramètres ajoutés par plugins, compétences/états personnalisés et données arbitraires de plugins tiers ne sont pas inclus.
+- Les interrupteurs, quêtes, monnaies personnalisées, paramètres ajoutés par plugins, compétences/états personnalisés et données arbitraires de plugins tiers ne sont pas inclus.
 - L'édition d'un paramètre effectif utilise `addParam` pour compenser la valeur courante ; des caps, traits, états ou plugins tiers peuvent empêcher d'obtenir exactement la cible demandée.
-- Les équipements respectent `changeEquip` et les restrictions `canEquip` du jeu. Les objets non possédés ne sont pas ajoutés automatiquement aux options.
-- Les états et compétences sont manipulés via les API standard de l'acteur.
+- La restauration du snapshot remet le niveau/EXP, mais ne retire pas les compétences éventuellement apprises par un changement de niveau (elles ne sont plus gérées).
 - Les fenêtres ajoutées par des plugins tiers ne sont pas toutes détectables/rafraîchissables automatiquement.
 - La recherche d'inventaire ne porte pas sur les descriptions des objets.
 - Ne contourne pas le chiffrement, les protections ou les contrôles d'intégrité.
@@ -88,7 +120,7 @@ RPGLiveEditor.getEngine();
 ## Structure
 
 ```text
-rpgm-live-editor-v1.2.0/
+rpgm-live-editor-v1.4.1/
 ├── js/plugins/RPGLiveEditor.js
 └── README.md
 ```
