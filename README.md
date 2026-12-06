@@ -4,6 +4,38 @@ Unofficial add-on for RPG Maker MV and MZ. An HTML overlay toggled with F6 to ed
 
 ## Installing on a compiled game
 
+Whatever the method, **make a full copy of the game first** and test on that copy.
+
+### Option A: installer scripts (Windows, macOS, Linux)
+
+Ready-made scripts are provided in [`installers/`](installers/). Each one is self-contained: the plugin is embedded in the script, so there is nothing else to copy.
+
+1. Make a full copy of the game.
+2. Copy the script for your system into the game's `js/` folder, **next to `plugins.js`** (`www/js/` if the game uses a `www` folder):
+
+   | System | Script |
+   |---|---|
+   | Windows | `installers/Install_RPGLiveEditor.bat` |
+   | macOS / Linux | `installers/Install_RPGLiveEditor.command` |
+
+3. Run it:
+   - **Windows**: double-click `Install_RPGLiveEditor.bat`.
+   - **macOS**: double-click `Install_RPGLiveEditor.command` (first time: right-click > Open). If macOS refuses to run it, make it executable first with `chmod +x Install_RPGLiveEditor.command`.
+   - **Linux**: `chmod +x Install_RPGLiveEditor.command && ./Install_RPGLiveEditor.command` (or `bash Install_RPGLiveEditor.command`).
+4. Wait for the success message, press any key to close, then start the game and press F6.
+
+What the scripts do:
+
+- If `RPGLiveEditor` is already listed in `plugins.js`, they change nothing and say so.
+- Otherwise they save `plugins.js` as `plugins.js.bak` (an existing `.bak` is never overwritten), extract `RPGLiveEditor.js` into `plugins/`, and insert the entry before the closing `]` of the `$plugins` array, keeping the other entries and the file's line endings.
+- If writing `plugins.js` fails, the backup is restored automatically.
+
+The installers embed the plugin version of the release they ship with (shown in the banner when they run). To install a different version, use the manual method below.
+
+You can delete the script from the game folder once the installation is done.
+
+### Option B: manual installation
+
 1. Make a full copy of the game.
 2. Put `RPGLiveEditor.js` in `js/plugins/` (or `www/js/plugins/` if the game uses a `www` folder).
 3. Add an entry to the `$plugins` array in `js/plugins.js`, keeping the other entries:
@@ -126,5 +158,30 @@ RPGLiveEditor.getEngine();
 ```text
 rpgm-live-editor-v1.4.1/
 ├── js/plugins/RPGLiveEditor.js
+├── installers/                          (generated, see "Building the installers")
+│   ├── Install_RPGLiveEditor.bat       (Windows)
+│   └── Install_RPGLiveEditor.command   (macOS / Linux)
+├── tools/
+│   ├── build_installers.py
+│   └── templates/
+│       ├── installer.bat.tpl
+│       └── installer.command.tpl
+├── .github/workflows/build-installers.yml
+├── .gitattributes
 └── README.md
 ```
+
+## Building the installers
+
+The files in `installers/` are **generated**: they embed `js/plugins/RPGLiveEditor.js` (base64) inside the script templates found in `tools/templates/`. Do not edit them by hand.
+
+After changing the plugin (and before every release), regenerate them:
+
+```bash
+python tools/build_installers.py           # rebuild installers/
+python tools/build_installers.py --check   # exit code 1 if installers/ is out of date
+```
+
+Python 3.6+ is required, with no extra dependency. The embedded version is read from the `@plugindesc vX.Y.Z` line of the plugin header.
+
+The GitHub Actions workflow `.github/workflows/build-installers.yml` does this automatically: any push to `main` that touches the plugin or the templates rebuilds `installers/` and commits the result. `.gitattributes` keeps the right line endings (CRLF for the `.bat`, LF for the `.command` and the plugin) on every OS.
