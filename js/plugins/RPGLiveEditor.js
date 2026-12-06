@@ -7,7 +7,7 @@
  * Install in js/plugins and enable in Plugin Manager.
  *
  * F6: toggle overlay. Escape: close unless a text/select field is focused.
- * Features: actors (level, HP/MP/TP, effective parameters), gold,
+ * Features: characters (level, HP/MP/TP, effective parameters), gold,
  * game variables (counters, skill points...), items, weapons, armors,
  * session snapshot/restore, snapshot comparison, keyboard/mouse isolation.
  *
@@ -37,7 +37,7 @@
  * @default 999
  *
  * @param MaxLevel
- * @text Maximum actor level
+ * @text Maximum character level
  * @type number
  * @min 1
  * @default 99
@@ -68,17 +68,17 @@
     const n = Number(value);
     return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.trunc(n))) : fallback;
   }
-  // Même lecture que Game_Variables.value : une variable vide (undefined, null, "", NaN)
-  // vaut 0. Évite de signaler "vide -> 0" alors que rien n'a changé.
+  // Same reading as Game_Variables.value: an empty variable (undefined, null, "", NaN)
+  // is 0. Avoids reporting "empty -> 0" when nothing actually changed.
   function varValue(v) { return v || 0; }
   function safeName(v) { return String(v == null ? "" : v); }
-  // Minuscules + sans accents, pour une recherche tolérante.
+  // Lowercase + accent-free, for a forgiving search.
   function norm(v) {
     return safeName(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
-  // Tous les mots saisis doivent être présents (ordre libre) dans le texte.
-  // Recherche par quantité (qty) : un nombre seul correspond aussi à la quantité
-  // exacte ("5"), et les opérateurs = > < >= <= comparent la quantité ("=5", ">0").
+  // Every typed word must appear (in any order) in the text.
+  // Quantity search (qty): a bare number also matches the exact quantity ("5"),
+  // and the operators = > < >= <= compare the quantity ("=5", ">0").
   const QTY_CMP = /^(>=|<=|=|>|<)(-?\d+(?:\.\d+)?)$/;
   function matchesQuery(query, haystack, qty) {
     const tokens = norm(query).split(/\s+/).filter(Boolean);
@@ -132,7 +132,7 @@
     catch (_) { return "RPG Maker MV/MZ"; }
   }
   const PARAMS = ["MHP", "MMP", "ATK", "DEF", "MAT", "MDF", "AGI", "LUK"];
-  // Nombre maximum de variables affichées d'un coup (les jeux en ont souvent 1000+).
+  // Maximum number of variables displayed at once (games often have 1000+).
   const VAR_DISPLAY_LIMIT = 200;
 
   const Reader = {
@@ -155,9 +155,9 @@
     inventory() {
       const out = [];
       [
-        ["item", dbEntries(window.$dataItems), "Objets"],
-        ["weapon", dbEntries(window.$dataWeapons), "Armes"],
-        ["armor", dbEntries(window.$dataArmors), "Armures"]
+        ["item", dbEntries(window.$dataItems), "Items"],
+        ["weapon", dbEntries(window.$dataWeapons), "Weapons"],
+        ["armor", dbEntries(window.$dataArmors), "Armors"]
       ].forEach(group => group[1].forEach(data => {
         const obj = objectFor(group[0], data.id);
         if (obj) out.push({ kind: group[0], label: group[2], id: obj.id,
@@ -165,7 +165,7 @@
       }));
       return out;
     },
-    // Même plage d'IDs que Game_Variables.setValue (1 .. variables.length - 1).
+    // Same ID range as Game_Variables.setValue (1 .. variables.length - 1).
     variables() {
       if (!window.$gameVariables || !window.$dataSystem) return [];
       const names = $dataSystem.variables || [];
@@ -249,7 +249,7 @@
       const add = (label, before, after) => {
         if (String(before) !== String(after)) changes.push({ label, before, after });
       };
-      add("Or", this.data.gold, Reader.gold());
+      add("Gold", this.data.gold, Reader.gold());
       if (this.data.variables && window.$gameVariables && window.$dataSystem) {
         const names = $dataSystem.variables || [];
         for (let id = 1; id < names.length; id++) {
@@ -264,8 +264,8 @@
       Object.keys(this.data.actors).forEach(id => {
         const old = this.data.actors[id], a = actorFor(id);
         if (!a) return;
-        const name = a.name ? a.name() : `Acteur ${id}`;
-        add(`${name} · Niveau`, old.level, a.level);
+        const name = a.name ? a.name() : `Character ${id}`;
+        add(`${name} · Level`, old.level, a.level);
         add(`${name} · HP`, old.hp, a.hp);
         add(`${name} · MP`, old.mp, a.mp);
         add(`${name} · TP`, old.tp, a.tp);
@@ -304,7 +304,7 @@
     variable(id, value) {
       const vid = Number(id);
       if (!window.$gameVariables || !Number.isInteger(vid) || vid < 1) return;
-      // Les variables texte (posées par script) restent du texte.
+      // Text variables (set by script) stay text.
       const next = typeof value === "string" ? value
         : int(value, -2147483647, 2147483647, 0);
       $gameVariables.setValue(vid, next);
@@ -423,22 +423,22 @@
     },
     renderActors() {
       const actors = Reader.actors();
-      if (!actors.length) return '<div class="rle-empty">Aucun personnage actif.</div>';
+      if (!actors.length) return '<div class="rle-empty">No active character.</div>';
       return `<div class="rle-grid">${actors.map(a => `<section class="rle-card">
         <h3>${esc(a.name)} <span class="rle-muted">#${a.id} · ${esc(a.className)}</span></h3>
-        ${this.field("Niveau",a.level,`actor|${a.id}|level`,1,cfg.maxLevel)}
+        ${this.field("Level",a.level,`actor|${a.id}|level`,1,cfg.maxLevel)}
         ${this.field(`HP (max ${a.mhp})`,a.hp,`actor|${a.id}|hp`,0,a.mhp)}
         ${this.field(`MP (max ${a.mmp})`,a.mp,`actor|${a.id}|mp`,0,a.mmp)}
         ${this.field("TP",a.tp,`actor|${a.id}|tp`,0,100)}
-        <div class="rle-muted">Paramètres effectifs (calculés par le moteur)</div>
+        <div class="rle-muted">Effective parameters (computed by the engine)</div>
         ${a.params.map(p=>this.field(p.label,p.value,`actor|${a.id}|effective:${p.id}`,0,cfg.maxParam)).join("")}
-        <details><summary>Bonus internes (_paramPlus)</summary>
+        <details><summary>Internal bonuses (_paramPlus)</summary>
           ${a.params.map(p=>this.field(p.label+" bonus",p.plus,`actor|${a.id}|bonus:${p.id}`,-999999,999999)).join("")}
         </details></section>`).join("")}</div>`;
     },
     renderGold() {
-      return `<section class="rle-card"><h3>Argent de l'équipe</h3><div class="rle-muted">Total actuel : <span id="rle-gold-total">${Reader.gold()}</span></div>
-        ${this.field("Or cible",Reader.gold(),"gold",0,cfg.maxGold)}</section>`;
+      return `<section class="rle-card"><h3>Party gold</h3><div class="rle-muted">Current total: <span id="rle-gold-total">${Reader.gold()}</span></div>
+        ${this.field("Target gold",Reader.gold(),"gold",0,cfg.maxGold)}</section>`;
     },
     varMatches(v) {
       if (this.varNamedOnly && !v.name) return false;
@@ -451,70 +451,70 @@
       const list = Reader.variables().filter(v => this.varMatches(v));
       const shown = list.slice(0, VAR_DISPLAY_LIMIT);
       const cards = shown.map(v => {
-        const title = v.name ? esc(v.name) : '<span class="rle-muted">(sans nom)</span>';
+        const title = v.name ? esc(v.name) : '<span class="rle-muted">(unnamed)</span>';
         let control;
         if (typeof v.value === "number") {
-          control = `<label><span>Valeur</span><input type="number" step="any" value="${v.value}" data-write="variable|${v.id}" data-vtype="number"></label>`;
+          control = `<label><span>Value</span><input type="number" step="any" value="${v.value}" data-write="variable|${v.id}" data-vtype="number"></label>`;
         } else if (typeof v.value === "string") {
-          control = `<label><span>Texte</span><input type="text" value="${esc(v.value)}" data-write="variable|${v.id}" data-vtype="string"></label>`;
+          control = `<label><span>Text</span><input type="text" value="${esc(v.value)}" data-write="variable|${v.id}" data-vtype="string"></label>`;
         } else {
-          control = `<div class="rle-muted">Valeur non modifiable (${esc(typeof v.value)}) : ${esc(String(v.value))}</div>`;
+          control = `<div class="rle-muted">Read-only value (${esc(typeof v.value)}) : ${esc(String(v.value))}</div>`;
         }
         return `<section class="rle-card"><h3>${title} <span class="rle-muted">#${v.id}</span></h3>${control}</section>`;
       }).join("");
       const more = list.length > shown.length
-        ? ` — affichage limité aux ${shown.length} premières, affinez la recherche` : "";
+        ? ` — showing only the first ${shown.length}, refine your search` : "";
       return `<div class="rle-muted rle-row">${list.length} variable(s)${more}</div>
         <div class="rle-grid">${cards}</div>
-        ${list.length ? "" : '<div class="rle-empty">Aucun résultat.</div>'}`;
+        ${list.length ? "" : '<div class="rle-empty">No results.</div>'}`;
     },
     renderVariables() {
       if (!window.$dataSystem || !($dataSystem.variables || []).length)
-        return '<div class="rle-empty">Aucune variable dans ce jeu.</div>';
-      return `<input id="rle-var-search" class="rle-wide" type="search" placeholder="Nom, ID ou valeur (ex. 5, =5, >0)…" value="${esc(this.varSearch)}">
+        return '<div class="rle-empty">No variables in this game.</div>';
+      return `<input id="rle-var-search" class="rle-wide" type="search" placeholder="Name, ID or value (e.g. 5, =5, >0)…" value="${esc(this.varSearch)}">
         <div class="rle-row">
-          <label><input type="checkbox" id="rle-var-named" ${this.varNamedOnly ? "checked" : ""}><span>Variables nommées uniquement</span></label>
-          <label><input type="checkbox" id="rle-var-nonzero" ${this.varNonZero ? "checked" : ""}><span>Valeur non nulle uniquement</span></label>
+          <label><input type="checkbox" id="rle-var-named" ${this.varNamedOnly ? "checked" : ""}><span>Named variables only</span></label>
+          <label><input type="checkbox" id="rle-var-nonzero" ${this.varNonZero ? "checked" : ""}><span>Non-zero values only</span></label>
         </div>
-        <div class="rle-muted">Recherche par valeur : « 5 » ou « =5 » (valeur exacte), « &gt;0 », « &lt;10 », « &gt;=1 », « &lt;=3 ».</div>
-        <div class="rle-muted">Les compteurs, points de compétence, etc. sont souvent stockés ici. Les noms viennent de la base de données du jeu : une variable sans nom peut quand même être utilisée par les événements (décochez le filtre pour les voir).</div>
+        <div class="rle-muted">Search by value: “5” or “=5” (exact value), “&gt;0”, “&lt;10”, “&gt;=1”, “&lt;=3”.</div>
+        <div class="rle-muted">Counters, skill points, etc. are often stored here. Names come from the game's database: an unnamed variable can still be used by events (untick the filter to see them).</div>
         <div id="rle-var-results">${this.renderVariablesResults()}</div>`;
     },
     renderInventoryResults() {
       const items = Reader.inventory().filter(x =>
         matchesQuery(this.search, `${x.name} ${x.label} #${x.id} ${x.id}`, x.count));
       return `<div class="rle-grid">${items.map(x=>`<section class="rle-card"><h3>${esc(x.name)} <span class="rle-muted">#${x.id} · ${x.label}</span></h3>
-        ${this.field("Quantité",x.count,`item|${x.kind}|${x.id}`,0,cfg.maxItems)}</section>`).join("")}</div>
-        ${items.length?"":'<div class="rle-empty">Aucun résultat.</div>'}`;
+        ${this.field("Quantity",x.count,`item|${x.kind}|${x.id}`,0,cfg.maxItems)}</section>`).join("")}</div>
+        ${items.length?"":'<div class="rle-empty">No results.</div>'}`;
     },
     renderInventory() {
-      return `<input id="rle-search" class="rle-wide" type="search" placeholder="Nom, ID, catégorie ou quantité (ex. 5, =5, >0)…" value="${esc(this.search)}">
+      return `<input id="rle-search" class="rle-wide" type="search" placeholder="Name, ID, category or quantity (e.g. 5, =5, >0)…" value="${esc(this.search)}">
         <div id="rle-inv-results">${this.renderInventoryResults()}</div>`;
     },
     renderSnapshot() {
-      if (!Snapshot.data) return '<div class="rle-empty">Aucun snapshot. Il sera créé à la première ouverture.</div>';
+      if (!Snapshot.data) return '<div class="rle-empty">No snapshot yet. It is created the first time the editor is opened.</div>';
       const changes = Snapshot.diff();
-      return `<section class="rle-card"><h3>Snapshot de session</h3>
-        <div class="rle-muted">Capture initiale : ${new Date(Snapshot.data.timestamp).toLocaleString()}</div>
-        <div class="rle-row"><strong>${changes.length}</strong><span>différence(s) détectée(s)</span></div>
+      return `<section class="rle-card"><h3>Session snapshot</h3>
+        <div class="rle-muted">Captured at: ${new Date(Snapshot.data.timestamp).toLocaleString()}</div>
+        <div class="rle-row"><strong>${changes.length}</strong><span>difference(s) detected</span></div>
         <div class="rle-scroll">${changes.length ? changes.map(c=>`<div class="rle-change"><strong>${esc(c.label)}</strong><br>
           <span class="rle-muted">${esc(c.before)} → ${esc(c.after)}</span></div>`).join("") :
-          '<div class="rle-muted">Aucune différence par rapport au snapshot.</div>'}</div>
-        <div class="rle-row"><button data-action="capture">Créer un nouveau snapshot</button>
-        <button class="rle-danger" data-action="restore">Restaurer le snapshot</button></div>
-        <div class="rle-muted">La restauration concerne l'or, l'inventaire, les variables et les personnages (niveau, HP/MP/TP, bonus de paramètres) connus lors de la capture. Elle reste en mémoire.</div>
+          '<div class="rle-muted">No differences from the snapshot.</div>'}</div>
+        <div class="rle-row"><button data-action="capture">Take a new snapshot</button>
+        <button class="rle-danger" data-action="restore">Restore snapshot</button></div>
+        <div class="rle-muted">Restoring covers gold, inventory, variables and characters (level, HP/MP/TP, parameter bonuses) as known at capture time. It stays in memory only.</div>
       </section>`;
     },
     render() {
       if (!this.root) return;
-      const tabs = [["actors","Personnages"],["gold","Argent"],["variables","Variables"],["inventory","Inventaire"],
+      const tabs = [["actors","Characters"],["gold","Gold"],["variables","Variables"],["inventory","Inventory"],
         ["snapshot","Snapshot"]];
       let body = this.tab==="actors" ? this.renderActors() :
         this.tab==="gold" ? this.renderGold() :
         this.tab==="variables" ? this.renderVariables() :
         this.tab==="inventory" ? this.renderInventory() :
         this.renderSnapshot();
-      // --- Sauvegarde de l'état visuel avant de reconstruire le DOM ---
+      // --- Save the visual state before rebuilding the DOM ---
       const sameView = this._lastTab === this.tab;
       const saved = { body: 0, scrolls: [], details: [] };
       if (sameView) {
@@ -525,12 +525,12 @@
       }
       this._lastTab = this.tab;
       this.root.innerHTML = `<div class="rle-head"><div><div class="rle-title">RPG Maker Live Editor <span class="rle-muted">v1.4.1 · ${esc(engineName())}</span></div>
-        <div class="rle-muted">Édition en mémoire · F6 pour masquer</div></div><button class="rle-close" data-action="close">Fermer ✕</button></div>
+        <div class="rle-muted">In-memory editing · F6 to hide</div></div><button class="rle-close" data-action="close">Close ✕</button></div>
         <div class="rle-tabs">${tabs.map(t=>`<button data-tab="${t[0]}" class="${this.tab===t[0]?"active":""}">${t[1]}</button>`).join("")}</div>
         <div class="rle-body">${body}</div>
-        <div class="rle-foot"><span class="rle-muted">Snapshot ${Snapshot.data?"capturé":"absent"} · ${esc(engineName())}</span>
-        <div><button data-action="refresh">Rafraîchir</button><button class="rle-danger" data-action="restore">Annuler les modifications</button></div></div>`;
-      // --- Restauration ---
+        <div class="rle-foot"><span class="rle-muted">Snapshot ${Snapshot.data?"captured":"missing"} · ${esc(engineName())}</span>
+        <div><button data-action="refresh">Refresh</button><button class="rle-danger" data-action="restore">Undo changes</button></div></div>`;
+      // --- Restore ---
       if (sameView) {
         const newBody = this.root.querySelector(".rle-body");
         if (newBody) newBody.scrollTop = saved.body;
@@ -548,8 +548,8 @@
         else if(p[0]==="item") Writer.item(p[1],p[2],v);
         else if(p[0]==="actor") Writer.actor(p[1],p[2],v);
         else if(p[0]==="variable") Writer.variable(p[1], input.dataset.vtype==="string" ? input.value : v);
-        // Mise à jour sur place : les champs ne sont pas recréés, donc les
-        // flèches ▲▼ gardent leur état et le focus reste sur le champ.
+        // In-place update: fields are not recreated, so the ▲▼ arrows keep
+        // working on successive clicks and the field keeps focus.
         this.syncValues();
       }));
     },
@@ -599,17 +599,17 @@
         const action=b.dataset.action;
         if(action==="close") this.close();
         if(action==="refresh") this.render();
-        if(action==="capture" && confirm("Remplacer le snapshot actuel par l'état actuel du jeu ?")) {
+        if(action==="capture" && confirm("Replace the current snapshot with the game's current state?")) {
           Snapshot.capture(); this.render();
         }
-        if(action==="restore" && confirm("Restaurer l'état capturé dans le snapshot ?")) {
+        if(action==="restore" && confirm("Restore the state captured in the snapshot?")) {
           Snapshot.restore(); this.render();
         }
       }));
       this.bindWrites(this.root);
       const varBox=this.root.querySelector("#rle-var-results");
       if(varBox) {
-        // Seule la liste est remplacée : le champ de recherche garde focus et curseur.
+        // Only the list is replaced: the search field keeps focus and caret.
         const refreshVars=()=>{ varBox.innerHTML=this.renderVariablesResults(); this.bindWrites(varBox); };
         const varSearch=this.root.querySelector("#rle-var-search");
         if(varSearch) varSearch.addEventListener("input",()=>{ this.varSearch=varSearch.value; refreshVars(); });
@@ -620,7 +620,7 @@
       }
       const search=this.root.querySelector("#rle-search");
       if(search) search.addEventListener("input",()=>{
-        // Seule la liste de résultats est remplacée : le champ garde focus et curseur.
+        // Only the results list is replaced: the field keeps focus and caret.
         this.search=search.value;
         const box=this.root.querySelector("#rle-inv-results");
         box.innerHTML=this.renderInventoryResults();
@@ -633,9 +633,9 @@
     const plugins = Array.isArray(window.$plugins) ? $plugins.filter(p=>p && p.status) : [];
     const suspects = plugins.filter(p => p.name && p.name !== PLUGIN_NAME &&
       /input|key|touch|overlay|cheat|debug/i.test(p.name));
-    if (suspects.length) console.warn("[RPGLiveEditor] Plugins susceptibles d'intercepter les entrées :", suspects.map(p=>p.name));
+    if (suspects.length) console.warn("[RPGLiveEditor] Plugins that may intercept input:", suspects.map(p=>p.name));
     if (window.Input && Input.keyMapper && Input.keyMapper[117]) {
-      console.info("[RPGLiveEditor] F6 peut être remappée par Input.keyMapper[117]. Le gestionnaire DOM intercepte F6 en priorité.");
+      console.info("[RPGLiveEditor] F6 may be remapped by Input.keyMapper[117]. The DOM handler intercepts F6 first.");
     }
   }
 
