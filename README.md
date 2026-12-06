@@ -1,12 +1,12 @@
 # RPG Maker Live Editor v1.4.1
 
-Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pour modifier l'état de la partie en mémoire.
+Unofficial add-on for RPG Maker MV and MZ. An HTML overlay toggled with F6 to edit the game state in memory.
 
-## Installation sur un jeu compilé
+## Installing on a compiled game
 
-1. Faites une copie complète du jeu.
-2. Placez `RPGLiveEditor.js` dans `js/plugins/` (ou `www/js/plugins/` si le jeu utilise un dossier `www`).
-3. Ajoutez une entrée dans le tableau `$plugins` de `js/plugins.js` en conservant les autres entrées :
+1. Make a full copy of the game.
+2. Put `RPGLiveEditor.js` in `js/plugins/` (or `www/js/plugins/` if the game uses a `www` folder).
+3. Add an entry to the `$plugins` array in `js/plugins.js`, keeping the other entries:
    ```js
    {
      "name": "RPGLiveEditor",
@@ -15,102 +15,106 @@ Addon non officiel pour RPG Maker MV et MZ. Overlay HTML déclenché par F6, pou
      "parameters": {}
    }
    ```
-4. Vérifiez la syntaxe du tableau et les virgules entre les entrées.
-5. Lancez une partie et pressez F6.
+4. Check the array syntax and the commas between entries.
+5. Start a game and press F6.
 
-## Correctif v1.4.1
+## Tabs
 
-- **Texte flou / pixelisé** sur certains jeux (notamment les anciens moteurs MV/NW.js), surtout dans la barre du bas (« Rafraîchir », « Annuler les modifications »). L'overlay n'est plus centré par `transform: translateX(-50%)`, qui pouvait tomber sur un demi-pixel, mais par des marges automatiques. Un repli de largeur est prévu pour les moteurs trop anciens pour `min()`.
-- Un `image-rendering` imposé globalement par le jeu (ex. `pixelated`) est neutralisé dans l'overlay.
-- Les deux boutons de la barre du bas sont séparés par un petit espace.
+- **Characters**: level, HP/MP/TP, effective parameters and internal parameter bonuses.
+- **Gold**: the party's gold.
+- **Variables**: game variables (counters, skill points, quest progress…).
+- **Inventory**: items, weapons and armors, with their quantities.
+- **Snapshot**: session snapshot, comparison with the current state and restore.
 
-## Nouveautés v1.4.0
+## Changelog
 
-### Retraits
-- Les onglets **Équipements** et **Compétences / États** sont supprimés, ainsi que leur écriture (`changeEquip`, `learnSkill`, `forgetSkill`, `addState`, `removeState`). Ils étaient peu fiables et pouvaient perturber certains jeux.
-- Le snapshot ne capture, ne compare et ne restaure plus les équipements, compétences et états. Il couvre l'or, l'inventaire, les variables et, pour chaque personnage, le niveau/EXP, HP/MP/TP et les bonus de paramètres.
+### v1.4.1 (fix)
 
-### Recherche par quantité (Inventaire et Variables)
-- Un nombre seul (`5`) trouve les entrées dont le nom ou l'ID contient `5`, **ou** dont la quantité/valeur vaut exactement 5.
-- Opérateurs sur la quantité/valeur : `=5` (exacte), `>0`, `<10`, `>=1`, `<=3`. Ils se combinent avec des mots : `potion >0`.
-- Pour les variables texte, le texte de la valeur est aussi cherché.
+- **Blurry / pixelated text** on some games (notably old MV/NW.js engines), mostly in the bottom bar ("Refresh", "Undo changes"). The overlay is no longer centered with `transform: translateX(-50%)`, which could land on a half pixel, but with automatic margins. A width fallback is provided for engines too old to support `min()`.
+- An `image-rendering` imposed globally by the game (e.g. `pixelated`) is neutralized inside the overlay.
+- The two buttons of the bottom bar are separated by a small gap.
 
-### Variables
-- « Valeur non nulle uniquement » est maintenant **coché par défaut**.
+### v1.4.0
 
-## Nouveautés v1.3.0
+#### Removals
+- The **Equipment** and **Skills / States** tabs are removed, along with their write code (`changeEquip`, `learnSkill`, `forgetSkill`, `addState`, `removeState`). They were unreliable and could disturb some games.
+- The snapshot no longer captures, compares or restores equipment, skills and states. It covers gold, inventory, variables and, for each character, level/EXP, HP/MP/TP and parameter bonuses.
 
-### Onglet Variables
-- Nouvel onglet **Variables** pour lire et modifier les variables du jeu (`$gameVariables`) : compteurs, points de compétence, progression de quêtes, etc.
-- Les noms viennent de la base de données du jeu (`$dataSystem.variables`). La plage d'IDs est la même que celle acceptée par `Game_Variables.setValue`.
-- Recherche par **nom** ou **ID** (avec ou sans `#`), insensible à la casse et aux accents, plusieurs mots possibles. Le champ garde focus et curseur pendant la frappe.
-- Filtres : « Variables nommées uniquement » (activé par défaut, car beaucoup de jeux ont des centaines de variables sans nom) et « Valeur non nulle uniquement ».
-- Les variables **texte** (posées par script) sont éditables comme du texte. Les valeurs d'un autre type (objet, booléen…) sont affichées en lecture seule.
-- Affichage limité aux 200 premiers résultats pour rester fluide ; la recherche permet d'affiner.
-- Les variables sont incluses dans le **snapshot** : capture, comparaison (onglet Snapshot) et restauration (« Annuler les modifications »).
-- Les valeurs numériques sont tronquées à l'entier, comme le fait le moteur.
-- Une variable vide (jamais utilisée, `null` après chargement d'une sauvegarde) est traitée comme `0`, comme le moteur : seules les variables réellement modifiées apparaissent dans la comparaison du snapshot.
+#### Quantity search (Inventory and Variables)
+- A bare number (`5`) finds entries whose name or ID contains `5`, **or** whose quantity/value is exactly 5.
+- Operators on the quantity/value: `=5` (exact), `>0`, `<10`, `>=1`, `<=3`. They can be combined with words: `potion >0`.
+- For text variables, the text of the value is searched as well.
 
-## Nouveautés v1.2.0
+#### Variables
+- "Non-zero values only" is now **ticked by default**.
 
-### Recherche
-- La recherche d'inventaire porte sur le **nom**, l'**ID** (avec ou sans `#`) et la **catégorie** (Objets, Armes, Armures), et plus seulement sur l'ID.
-- Insensible à la casse et aux accents : « epee » trouve « Épée ».
-- Plusieurs mots possibles, dans n'importe quel ordre : « potion soin ».
-- Correction d'un bug : le champ de recherche perdait son écouteur après la première frappe. Seule la liste de résultats est désormais remplacée, le champ conserve focus et curseur.
-- Le filtre des compétences utilise la même recherche tolérante, et son contenu est conservé quand l'écran se redessine.
+### v1.3.0
 
-### Ergonomie
-- **Plus de remontée en haut** après une modification, dans tous les onglets. Le scroll principal, le scroll des listes internes (compétences, états) et l'état ouvert/fermé de « Bonus internes » sont conservés.
-- **Mise à jour des valeurs sur place** : les champs numériques ne sont plus recréés à chaque changement. Les flèches ▲▼ fonctionnent donc correctement en clics successifs et le champ garde le focus.
-- Les valeurs dépendantes sont synchronisées après chaque modification : HP/MP et leur maximum affiché, paramètres effectifs, bonus, total d'or.
-- **Curseur de souris toujours visible** dans l'overlay, même quand le jeu ou un plugin le masque (`cursor:none`). Le jeu lui-même n'est pas modifié.
-- Les listes déroulantes d'équipement redessinent toujours l'onglet, mais en conservant la position du scroll.
+#### Variables tab
+- New **Variables** tab to read and edit game variables (`$gameVariables`): counters, skill points, quest progress, etc.
+- Names come from the game's database (`$dataSystem.variables`). The ID range is the one accepted by `Game_Variables.setValue`.
+- Search by **name** or **ID** (with or without `#`), case- and accent-insensitive, multiple words allowed. The field keeps focus and caret while typing.
+- Filters: "Named variables only" (on by default, since many games have hundreds of unnamed variables) and "Non-zero values only".
+- **Text** variables (set by script) are edited as text. Values of another type (object, boolean…) are shown read-only.
+- Display is limited to the first 200 results to stay fast; use the search to narrow down.
+- Variables are included in the **snapshot**: capture, comparison (Snapshot tab) and restore ("Undo changes").
+- Numeric values are truncated to integers, as the engine does.
+- An empty variable (never used, `null` after loading a save) is treated as `0`, like the engine: only variables that really changed show up in the snapshot comparison.
 
-### Corrections
-- `RPGLiveEditor.refresh()` appelait une méthode inexistante ; elle redessine maintenant l'overlay.
+### v1.2.0
 
-## Nouveautés v1.1
+#### Search
+- Inventory search covers the **name**, the **ID** (with or without `#`) and the **category** (Items, Weapons, Armors), not only the ID.
+- Case- and accent-insensitive: "epee" finds "Épée".
+- Several words allowed, in any order: "potion heal".
+- Bug fix: the search field lost its listener after the first keystroke. Only the results list is now replaced; the field keeps focus and caret.
 
-- Paramètres effectifs éditables, en plus des bonus `_paramPlus`.
-- Modification de l'équipement porté par emplacement via `changeEquip`.
-- Apprentissage / oubli des compétences.
-- Ajout / retrait des états.
-- Snapshot étendu : or, inventaire, niveau/EXP, HP/MP/TP, bonus de paramètres, compétences, états, tours d'états et équipements.
-- Comparaison snapshot / état courant.
-- Onglet de gestion des personnages, argent, inventaire, équipements, compétences/états et snapshot.
-- Rafraîchissement de plusieurs fenêtres standard connues.
-- Isolation clavier, souris, pointeur, tactile et molette au sein de l'overlay.
-- Avertissement console si des plugins activés semblent intercepter les entrées.
+#### Ergonomics
+- **No more jump to the top** after an edit. The main scroll position, the inner list scroll positions and the open/closed state of "Internal bonuses" are preserved.
+- **In-place value updates**: numeric fields are no longer recreated on each change, so the ▲▼ arrows work on successive clicks and the field keeps focus.
+- Dependent values are synchronized after each edit: HP/MP and their displayed maximum, effective parameters, bonuses, gold total.
+- **Mouse cursor always visible** inside the overlay, even when the game or a plugin hides it (`cursor:none`). The game itself is not modified.
 
-## Limites
+#### Fixes
+- `RPGLiveEditor.refresh()` called a non-existent method; it now redraws the overlay.
 
-- Le snapshot est uniquement en mémoire et ne survit pas à la fermeture du jeu.
-- Les interrupteurs, quêtes, monnaies personnalisées, paramètres ajoutés par plugins, compétences/états personnalisés et données arbitraires de plugins tiers ne sont pas inclus.
-- L'édition d'un paramètre effectif utilise `addParam` pour compenser la valeur courante ; des caps, traits, états ou plugins tiers peuvent empêcher d'obtenir exactement la cible demandée.
-- La restauration du snapshot remet le niveau/EXP, mais ne retire pas les compétences éventuellement apprises par un changement de niveau (elles ne sont plus gérées).
-- Les fenêtres ajoutées par des plugins tiers ne sont pas toutes détectables/rafraîchissables automatiquement.
-- La recherche d'inventaire ne porte pas sur les descriptions des objets.
-- Ne contourne pas le chiffrement, les protections ou les contrôles d'intégrité.
-- Tester sur une copie de travail. L'utilisation doit respecter les droits et conditions applicables au jeu.
+### v1.1
 
-## Paramètres
+- Editable effective parameters, in addition to `_paramPlus` bonuses.
+- Extended snapshot: gold, inventory, level/EXP, HP/MP/TP and parameter bonuses.
+- Snapshot / current state comparison.
+- Refresh of several known standard windows.
+- Keyboard, mouse, pointer, touch and wheel isolation inside the overlay.
+- Console warning if enabled plugins seem to intercept input.
 
-| Paramètre | Défaut | Description |
+## Limitations
+
+- The snapshot is in-memory only and does not survive closing the game.
+- Switches, quests, custom currencies, plugin-added parameters and arbitrary data from third-party plugins are not included.
+- Editing an effective parameter uses `addParam` to offset the current value; caps, traits, states or third-party plugins may prevent reaching exactly the requested target.
+- Restoring the snapshot restores level/EXP, but does not remove skills that may have been learned through a level change (skills are no longer managed).
+- Windows added by third-party plugins cannot all be detected/refreshed automatically.
+- Inventory search does not cover item descriptions.
+- Does not bypass encryption, protections or integrity checks.
+- Test on a working copy. Use must respect the rights and terms that apply to the game.
+
+## Parameters
+
+| Parameter | Default | Description |
 |---|---:|---|
-| ToggleKey | F6 | Raccourci overlay |
-| IncludeEquipped | false | Option transmise à gainItem |
-| MaxGold | 99 999 999 | Limite de l'or |
-| MaxItemCount | 999 | Limite de quantité |
-| MaxLevel | 99 | Limite de niveau |
-| MaxParameter | 999 999 | Limite des paramètres effectifs |
+| ToggleKey | F6 | Overlay shortcut |
+| IncludeEquipped | false | Option passed to gainItem |
+| MaxGold | 99 999 999 | Gold limit |
+| MaxItemCount | 999 | Quantity limit |
+| MaxLevel | 99 | Level limit |
+| MaxParameter | 999 999 | Effective parameter limit |
 
-## API développeur
+## Developer API
 
 ```js
 RPGLiveEditor.open();
 RPGLiveEditor.close();
-RPGLiveEditor.refresh();   // redessine l'overlay
+RPGLiveEditor.refresh();   // redraws the overlay
 RPGLiveEditor.captureSnapshot();
 RPGLiveEditor.restoreSnapshot();
 RPGLiveEditor.getSnapshotDiff();
